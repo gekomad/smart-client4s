@@ -23,7 +23,8 @@ object DecoderCirce {
       case Left(_)       => Left(s"Invalid status code: $code")
     }
   }
-
+  given Decoder[Option[Status]]            = Decoder.decodeOption[Status]
+  given Encoder[Option[Status]]            = Encoder.encodeOption[Status]
   private val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
   given Encoder[LocalDateTime] = Encoder.encodeString.contramap[LocalDateTime](formatter.format)
