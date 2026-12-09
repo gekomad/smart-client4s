@@ -18,7 +18,7 @@ class StreamTest extends CatsEffectSuite {
 
   implicit val logger: Logger[IO]           = Slf4jLogger.getLoggerFromName[IO]("test1")
   private given PropertiesSmartClient4s     = PropertiesSmartClient4sIT
-  implicit val feContext: Option[FEcontext] = None
+  given Option[FEcontext] = None
   test("stream test") {
     import fs2.text
     case class CSVrecord(field1: Int, field2: String)
