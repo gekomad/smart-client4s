@@ -360,7 +360,7 @@ case class Http4sClient(
     multipart: Option[String] = None,
     ct: `Content-Type` = textPlainCT,
     sendLog: Boolean = false
-  )(implicit feContext: Option[FEcontext]): Resource[IO, Response[IO]] = {
+  )(implicit feContext: Option[FEcontext] = None): Resource[IO, Response[IO]] = {
     val headers = uri.headerFields.map(b => Headers(b.map(a => Header.Raw(a.name, a.value))))
     def addBodyMultipart(name: String)(req: Request[IO]): Request[IO] =
       body match {

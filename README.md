@@ -8,7 +8,7 @@ Http4s client with proxy, cache and log
 
 The latest version of the library is available for Scala 3.
 
-`libraryDependencies += "com.github.gekomad" %% "smart-client4s" % "0.3.1"`
+`libraryDependencies += "com.github.gekomad" %% "smart-client4s" % "0.3.2"`
 
 
 ```scala
@@ -56,8 +56,7 @@ import scala.concurrent.duration.*
 import org.http4s.Method.GET
 import org.http4s.implicits.uri
 import com.github.gekomad.smartClient4s.model.FEcontext
-
-given Option[FEcontext] = None
+ 
 given PropertiesSmartClient4s = PropertiesSmartClient4s(
   httpClientConf = HttpClientConf(timeout = 20.seconds),
   logConf = None,
