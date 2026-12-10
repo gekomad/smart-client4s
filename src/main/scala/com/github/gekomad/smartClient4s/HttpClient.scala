@@ -300,8 +300,8 @@ case class Http4sClient(
                   ct
                 )
                 _ <- ttlCache match {
-                  case Some(ttl) if uri.oks.contains(status) => cache1.upSert(sha, (payload, status), ttl)
-                  case _                                     => IO(())
+                  case t @ Some(_) if uri.oks.contains(status) => cache1.upSert(sha, (payload, status), t)
+                  case _                                       => IO(())
                 }
               } yield (payload, status, false, Some(sha), time2)
           }

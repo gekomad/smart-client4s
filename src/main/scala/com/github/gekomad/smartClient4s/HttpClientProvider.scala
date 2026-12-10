@@ -27,7 +27,16 @@ enum CacheType {
 object CaffeineBuilder extends CacheBuilder {
   import com.github.gekomad.smartClient4s.cache.caffeine.CatsCaffeine
   override def create[K, V](name: Option[String] = None)(implicit propertiesSmartClient4s: PropertiesSmartClient4s): Option[CacheTrait[K, V]] =
-    propertiesSmartClient4s.cacheConf.flatMap(cache => CatsCaffeine[K, V](name, cache.defaultTTL, cache.maxSize))
+    propertiesSmartClient4s.cacheConf.flatMap(cache =>
+      CatsCaffeine[K, V](
+        cacheName = name,
+        defaultTTL = cache.defaultTTL,
+        maximumSize = cache.maxSize,
+        clearScheduler = cache.clearScheduler,
+        expireAfterWrite = cache.expireAfterWrite,
+        expireAfterAccess = cache.expireAfterAccess
+      )
+    )
 }
 object RedisBuilder extends CacheBuilder {
   override def create[K, V](name: Option[String] = None)(implicit propertiesSmartClient4s: PropertiesSmartClient4s): Option[CacheTrait[K, V]] =

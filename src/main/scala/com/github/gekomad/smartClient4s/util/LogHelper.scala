@@ -48,4 +48,13 @@ object LogHelper {
       line = lineNumber
     )
   }
+
+  def stringToSession(input: String): String = {
+    val hash = input.hashCode
+    val r    = (hash >> 16) & 0xff
+    val g    = (hash >> 8) & 0xff
+    val b    = hash & 0xff
+    f"$r%02x$g%02x$b%02x"
+  }
+
 }
