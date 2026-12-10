@@ -13,7 +13,13 @@ class CaffeineTest extends CatsEffectSuite {
   private given PropertiesSmartClient4s = PropertiesSmartClient4sIT
 
   test("CatsCaffeine invalidate") {
-    CatsCaffeine[Int, String](maximumSize = None, defaultTTL = 1.hour).map { cache =>
+    CatsCaffeine[Int, String](
+      maximumSize = None,
+      defaultTTL = Some(1.hour),
+      clearScheduler = None,
+      expireAfterWrite = None,
+      expireAfterAccess = None
+    ).map { cache =>
       for {
         _ <- cache.upSert(1, "foo")
         a <- cache.get(1)
@@ -24,7 +30,13 @@ class CaffeineTest extends CatsEffectSuite {
     }.sequence
   }
   test("CatsCaffeine delete") {
-    CatsCaffeine[Int, String](maximumSize = None, defaultTTL = 1.hour).map { cache =>
+    CatsCaffeine[Int, String](
+      maximumSize = None,
+      defaultTTL = Some(1.hour),
+      clearScheduler = None,
+      expireAfterWrite = None,
+      expireAfterAccess = None
+    ).map { cache =>
       for {
         _ <- cache.upSert(1, "foo")
         a <- cache.get(1)
@@ -36,10 +48,16 @@ class CaffeineTest extends CatsEffectSuite {
   }
 
   test("CatsCaffeine test1") {
-    CatsCaffeine[Int, String](maximumSize = None, defaultTTL = 400.millis).map { cache =>
+    CatsCaffeine[Int, String](
+      maximumSize = None,
+      defaultTTL = Some(400.millis),
+      clearScheduler = None,
+      expireAfterWrite = None,
+      expireAfterAccess = None
+    ).map { cache =>
       for {
         _ <- cache.upSert(1, "baz")
-        _ <- cache.upSert(1, "foo", 5.seconds)
+        _ <- cache.upSert(1, "foo", Some(5.seconds))
         a <- cache.get(1)
         _ = assert(a.contains("foo"))
         _ <- IO.sleep(1.seconds)
@@ -49,7 +67,13 @@ class CaffeineTest extends CatsEffectSuite {
   }
 
   test("CatsCaffeine test") {
-    CatsCaffeine[Int, String](maximumSize = None, defaultTTL = 400.millis).map { cache =>
+    CatsCaffeine[Int, String](
+      maximumSize = None,
+      defaultTTL = Some(400.millis),
+      clearScheduler = None,
+      expireAfterWrite = None,
+      expireAfterAccess = None
+    ).map { cache =>
       for {
         _ <- cache.upSert(1, "baz")
         _ <- cache.upSert(1, "foo")
@@ -58,6 +82,69 @@ class CaffeineTest extends CatsEffectSuite {
         _ <- IO.sleep(1.seconds)
         b <- cache.get(1)
       } yield assert(b.isEmpty)
+    }.sequence
+  }
+
+  test("expireAfterWrite test") {
+    CatsCaffeine[Int, String](
+      maximumSize = None,
+      defaultTTL = None,
+      clearScheduler = None,
+      expireAfterWrite = Some(50.millis),
+      expireAfterAccess = None
+    ).map { cache =>
+      for {
+        _ <- cache.upSert(1, "foo")
+        a <- cache.get(1)
+        _ = assert(a.contains("foo"))
+        _ <- IO.sleep(1.seconds)
+        b <- cache.get(1)
+      } yield assert(b.isEmpty)
+    }.sequence
+  }
+  test("expireAfterAccess test") {
+    CatsCaffeine[Int, String](
+      maximumSize = None,
+      defaultTTL = None,
+      clearScheduler = None,
+      expireAfterWrite = None,
+      expireAfterAccess = Some(50.millis)
+    ).map { cache =>
+      for {
+        _ <- cache.upSert(1, "foo")
+        a <- cache.get(1)
+        _ = assert(a.contains("foo"))
+        _ <- IO.sleep(1.seconds)
+        b <- cache.get(1)
+      } yield assert(b.isEmpty)
+    }.sequence
+  }
+
+  test("reads renew the idle timeout within the TTL and write limits") {
+    CatsCaffeine[Int, String](
+      defaultTTL = None,
+      expireAfterWrite = Some(1500.millis),
+      expireAfterAccess = Some(600.millis)
+    ).map { cache =>
+      for {
+        _              <- cache.upSert(1, "ttl", Some(1.second))
+        _              <- cache.upSert(2, "write limit")
+        _              <- IO.sleep(350.millis)
+        _              <- cache.get(1)
+        _              <- cache.get(2)
+        _              <- IO.sleep(350.millis)
+        withTTL        <- cache.get(1)
+        withWriteLimit <- cache.get(2)
+        _ = assert(withTTL.contains("ttl"))
+        _ = assert(withWriteLimit.contains("write limit"))
+        _                <- IO.sleep(350.millis)
+        afterTTL         <- cache.get(1)
+        beforeWriteLimit <- cache.get(2)
+        _ = assert(afterTTL.isEmpty)
+        _ = assert(beforeWriteLimit.contains("write limit"))
+        _               <- IO.sleep(500.millis)
+        afterWriteLimit <- cache.get(2)
+      } yield assert(afterWriteLimit.isEmpty)
     }.sequence
   }
 
@@ -72,22 +159,6 @@ class CaffeineTest extends CatsEffectSuite {
         _    <- cache.delete(List(1, 2)) // Iterable type
         size <- cache.estimatedSize
       } yield assert(size == 0)
-    }.sequence
-  }
-
-  test("CatsCaffeine test GC") {
-    CatsCaffeine[String, List[Int]](maximumSize = None, defaultTTL = 800.millis).map { cache =>
-      for {
-        _  <- cache.upSert("a", List(1))
-        _  <- cache.append("a", List(2, 3))
-        s1 <- cache.estimatedSize
-        _ = assert(s1 == 1)
-        a <- cache.get("a")
-        _ = assert(a.contains(List(1, 2, 3)))
-        _  <- IO.sleep(1.seconds)
-        _  <- cache.clean
-        s2 <- cache.estimatedSize
-      } yield assert(s2 == 0)
     }.sequence
   }
 

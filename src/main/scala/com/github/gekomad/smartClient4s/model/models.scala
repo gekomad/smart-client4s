@@ -1,10 +1,11 @@
 package com.github.gekomad.smartClient4s.model
 
-import scala.concurrent.duration.{DurationInt, FiniteDuration, NANOSECONDS}
+import scala.concurrent.duration.{DurationInt, FiniteDuration}
 import com.comcast.ip4s.Port
+import com.github.gekomad.smartClient4s.cache.caffeine.CaffeineScheduler
 import org.http4s.{Header, Status, Uri}
 
-import java.time.LocalDateTime
+import java.time.{LocalDateTime, LocalTime}
 import java.util.UUID
 
 val statusOK: List[Status] = List(
@@ -27,7 +28,13 @@ val statusOK: List[Status] = List(
 case class ProxyUriPort(uri: Uri, port: Port, user: Option[String], pass: Option[String])
 case class LogConf(kafkaLogUri: UriAndOpt, domain: String, sendToLogTimeout: FiniteDuration = 15.seconds, maxPayloadSize: Int = 200 * 1024)
 case class HttpClientConf(timeout: FiniteDuration, handShakeTimeout: FiniteDuration = 5.seconds)
-case class CacheConf(maxSize: Option[Long], defaultTTL: FiniteDuration = FiniteDuration(Long.MaxValue, NANOSECONDS))
+case class CacheConf(
+  maxSize: Option[Long],
+  defaultTTL: Option[FiniteDuration],
+  clearScheduler: Option[CaffeineScheduler | LocalTime],
+  expireAfterWrite: Option[FiniteDuration],
+  expireAfterAccess: Option[FiniteDuration]
+)
 case class BasicToken(value: String)
 object BasicToken {
   private def generateBasicToken(user: String, pass: String): String =
@@ -75,9 +82,9 @@ case class FEcontext(
 )
 
 case class HttpCall(
-  session: Option[String],
   id: UUID,
   idParent: Option[UUID],
+  session: Option[String],
   direction: LogDirection,
   modifyDate: LocalDateTime,
   error: Boolean,
