@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Configure SmartClient4s timeouts, structured HTTP logging and the response cache with PropertiesSmartClient4s.">
+  <title>PropertiesSmartClient4s | SmartClient4s</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="copy-code.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html">SmartClient<span>4s</span></a>
+      <a class="source" href="https://github.com/gekomad/smart-client4s">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav class="sidebar" aria-label="Guides">
+          <a href="index.html">Overview</a>
+          <a href="without-proxy.html">Without a proxy</a>
+          <a href="with-proxy.html">With a proxy</a>
+          <a href="with-cache.html">With caching</a>
+          <a href="proxy-and-cache.html">Proxy and cache</a>
+          <a href="stream.html">Streaming</a>
+          <a href="uri-and-opt.html">UriAndOpt</a>
+          <a href="properties-smart-client4s.html" aria-current="page">Client configuration</a>
+          <a href="http-scope.html">HTTP Scope</a>
+    </nav>
+    <main id="content">
+      <header class="intro">
+        <h1>Properties<wbr>SmartClient4s</h1>
+        <p>Provide a <code>PropertiesSmartClient4s</code> as a Scala <code>given</code> when creating a client with <code>HttpClientProvider.httpClientsResource</code>. It configures timeouts, structured HTTP logging and the response cache.</p>
+      </header>
+      <section aria-labelledby="timeouts">
+        <h2 id="timeouts">Timeouts</h2>
+        <p>The required <code>httpClientConf: HttpClientConf</code> sets <code>timeout</code>, the default timeout per request attempt for <code>call</code> and <code>callWithInfo</code>. Both methods accept a per-call override. <code>handShakeTimeout</code> is passed to the JDK client as its connection timeout and defaults to five seconds.</p>
+        <p>When using <code>resource</code> for <a href="stream.html">streaming</a>, apply a timeout to the effect that consumes the response.</p>
+      </section>
+      <section aria-labelledby="logging">
+        <h2 id="logging">Structured logging (<a href="http-scope.html">HTTP Scope</a>)</h2>
+        <p>Set <code>logConf: Option[LogConf]</code> to <code>Some(LogConf(...))</code> to configure structured HTTP logs or to <code>None</code> to disable them. For a call to send a log, it also needs an <code>FEcontext</code> with <code>logEnable = true</code>. Set <code>noLog = true</code> to skip logging for an individual call.</p>
+        <ul>
+          <li><code>kafkaLogUri</code> is the <a href="uri-and-opt.html">UriAndOpt</a> of the HTTP endpoint that receives the JSON log entries by POST.</li>
+          <li><code>domain</code> labels the entries for that client.</li>
+          <li><code>sendToLogTimeout</code> defaults to 15 seconds per log delivery attempt.</li>
+          <li><code>maxPayloadSize</code> limits how many characters are kept from each oversized request or response body before the truncation marker is added.</li>
+        </ul>
+      </section>
+      <section aria-labelledby="cache">
+        <h2 id="cache">Response cache</h2>
+        <p>Set <code>cacheConf: Option[CacheConf]</code> to <code>Some(CacheConf(...))</code> to create the in-memory Caffeine cache or to <code>None</code> to disable it.</p>
+        <table class="parameter-table">
+          <thead>
+            <tr>
+              <th scope="col">Parameter</th>
+              <th scope="col">Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>maxSize</code></th>
+              <td>Maximum number of cached entries. <code>None</code> skips the size limit.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>defaultTTL</code></th>
+              <td>Lifetime of an entry written without an explicit TTL. With <code>None</code>, such entries use the configured write and idle limits, if present.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>clearScheduler</code></th>
+              <td><code>Some(CaffeineScheduler.ClearScheduler)</code> uses Caffeine’s system scheduler to remove expired entries. <code>Some(LocalTime.of(...))</code> schedules cleanup for the next occurrence of that local time at or after the expiration deadline. <code>None</code> skips scheduler configuration.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>expireAfterWrite</code></th>
+              <td>Maximum lifetime measured from creation or the last update. If the entry also has a TTL, the shorter duration applies. <code>None</code> skips the write-time limit.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>expireAfterAccess</code></th>
+              <td>Maximum idle time after creation, an update, or a read. Reads renew the idle timeout up to the deadline set by the entry TTL or <code>expireAfterWrite</code>. <code>None</code> skips the idle timeout.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>For <a href="with-cache.html">HTTP response caching</a>, pass <code>ttlCache = Some(duration)</code> on each call that should use the cache. That duration applies when the call stores a new response. Omitting <code>ttlCache</code> bypasses the cache.</p>
+      </section>
+      <section aria-labelledby="example">
+        <h2 id="example">Example configuration</h2>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.<span class="syntax-type">HttpClientProvider</span>
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.model.{<span class="syntax-type">CacheConf</span>, <span class="syntax-type">HttpClientConf</span>, <span class="syntax-type">LogConf</span>, <span class="syntax-type">PropertiesSmartClient4s</span>, <span class="syntax-type">UriAndOpt</span>}
+<span class="syntax-keyword">import</span> org.http4s.implicits.uri
+<span class="syntax-keyword">import</span> scala.concurrent.duration.*
+
+<span class="syntax-keyword">given</span> <span class="syntax-type">PropertiesSmartClient4s</span> <span class="syntax-operator">=</span> <span class="syntax-type">PropertiesSmartClient4s</span>(
+  httpClientConf <span class="syntax-operator">=</span> <span class="syntax-type">HttpClientConf</span>(
+    timeout <span class="syntax-operator">=</span> <span class="syntax-number">20</span>.seconds,
+    handShakeTimeout <span class="syntax-operator">=</span> <span class="syntax-number">5</span>.seconds
+  ),
+  logConf <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-type">LogConf</span>(
+    kafkaLogUri <span class="syntax-operator">=</span> <span class="syntax-type">UriAndOpt</span>(uri<span class="syntax-string">"https://my-kafka:9021/my-topic"</span>),
+    domain <span class="syntax-operator">=</span> <span class="syntax-string">"catalog"</span>
+  )),
+  cacheConf <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-type">CacheConf</span>(
+    maxSize <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">3000L</span>),
+    defaultTTL <span class="syntax-operator">=</span> <span class="syntax-type">None</span>,
+    clearScheduler <span class="syntax-operator">=</span> <span class="syntax-type">None</span>,
+    expireAfterWrite <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">10</span>.minutes),
+    expireAfterAccess <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">4</span>.minutes)
+  ))
+)
+
+<span class="syntax-keyword">val</span> client <span class="syntax-operator">=</span> <span class="syntax-type">HttpClientProvider</span>.httpClientsResource(proxy <span class="syntax-operator">=</span> <span class="syntax-type">None</span>)</code></pre></figure>
+        <p>Replace the example log URL with your HTTP log endpoint.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

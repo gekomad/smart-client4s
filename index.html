@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Make HTTP requests from Scala 3 with SmartClient4s. Configure proxying and caching and log request and response bodies for display in an HTML dashboard.">
+  <title>HTTP client guide | SmartClient4s</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="copy-code.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html">SmartClient<span>4s</span></a>
+      <a class="source" href="https://github.com/gekomad/smart-client4s">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav class="sidebar" aria-label="Guides">
+          <a href="index.html" aria-current="page">Overview</a>
+          <a href="without-proxy.html">Without a proxy</a>
+          <a href="with-proxy.html">With a proxy</a>
+          <a href="with-cache.html">With caching</a>
+          <a href="proxy-and-cache.html">Proxy and cache</a>
+          <a href="stream.html">Streaming</a>
+          <a href="uri-and-opt.html">UriAndOpt</a>
+          <a href="properties-smart-client4s.html">Client configuration</a>
+          <a href="http-scope.html">HTTP Scope</a>
+    </nav>
+    <main id="content">
+      <header class="intro">
+        <h1>HTTP client guide</h1>
+        <p>Make HTTP requests from Scala 3 with SmartClient4s. Choose how to connect and whether to reuse responses. With logging enabled, you can review recorded HTTP calls and their request and response bodies in an HTML dashboard. See the <a href="http-scope.html">HTTP Scope</a>.</p>
+      </header>
+
+      <section aria-labelledby="installation">
+        <h2 id="installation">Install SmartClient4s</h2>
+        <p>In a Scala 3 sbt project, add the dependency to <code>build.sbt</code>. Need JDK 11+</p>
+        <figure class="code"><figcaption>build.sbt</figcaption><pre tabindex="0"><code class="language-scala">libraryDependencies <span class="syntax-operator">+=</span> <span class="syntax-string">"com.github.gekomad"</span> <span class="syntax-operator">%%</span> <span class="syntax-string">"smart-client4s"</span> <span class="syntax-operator">%</span> <span class="syntax-string">"x.x.x"</span></code></pre></figure>
+
+      </section>
+      <section aria-labelledby="response">
+        <h2 id="response">Read the result of a call</h2>
+        <p><code>call[I, O]</code> sends a request and returns <code>IO[(O, Status, Boolean)]</code>. The three values are the response body, the HTTP status and <code>fromCache</code>.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

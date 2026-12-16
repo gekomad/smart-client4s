@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Reuse responses from the in-memory Caffeine cache and set how long each response can be reused.">
+  <title>With caching, without a proxy | SmartClient4s</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="copy-code.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html">SmartClient<span>4s</span></a>
+      <a class="source" href="https://github.com/gekomad/smart-client4s">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav class="sidebar" aria-label="Guides">
+          <a href="index.html">Overview</a>
+          <a href="without-proxy.html">Without a proxy</a>
+          <a href="with-proxy.html">With a proxy</a>
+          <a href="with-cache.html" aria-current="page">With caching</a>
+          <a href="proxy-and-cache.html">Proxy and cache</a>
+          <a href="stream.html">Streaming</a>
+          <a href="uri-and-opt.html">UriAndOpt</a>
+          <a href="properties-smart-client4s.html">Client configuration</a>
+          <a href="http-scope.html">HTTP Scope</a>
+    </nav>
+    <main id="content">
+      <header class="intro">
+        <h1>With caching, without a proxy</h1>
+        <p>Reuse responses from the in-memory Caffeine cache and set how long each response can be reused.</p>
+      </header>
+      <section aria-labelledby="configuration">
+        <h2 id="configuration">Enable caching</h2>
+        <p>Use <code>maxSize</code> to limit the number of entries. This configuration leaves <code>defaultTTL</code> unset and applies a 10-minute write limit and a 4-minute idle timeout. See the <a href="properties-smart-client4s.html#cache">response cache settings</a> for details.</p>
+        <p>Pass <code>ttlCache = Some(5.minutes)</code> to <code>call</code> to enable caching for the request. A newly stored response in this example expires after five minutes at most, or after four minutes without a cache hit.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">import</span> cats.effect.{<span class="syntax-type">IO</span>, <span class="syntax-type">IOApp</span>}
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.<span class="syntax-type">HttpClientProvider</span>
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.model.*
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.util.<span class="syntax-type">Retry</span>
+<span class="syntax-keyword">import</span> org.http4s.<span class="syntax-type">Method</span>.<span class="syntax-type">GET</span>
+<span class="syntax-keyword">import</span> org.http4s.<span class="syntax-type">Uri</span>
+<span class="syntax-keyword">import</span> scala.concurrent.duration.*
+
+<span class="syntax-keyword">object</span> <span class="syntax-type">Main</span> <span class="syntax-keyword">extends</span> <span class="syntax-type">IOApp</span>.<span class="syntax-type">Simple</span> {
+  <span class="syntax-keyword">given</span> <span class="syntax-type">Retry</span> <span class="syntax-operator">=</span> <span class="syntax-type">Retry</span>(<span class="syntax-number">1</span>, <span class="syntax-number">1</span>.second)
+  <span class="syntax-keyword">given</span> <span class="syntax-type">PropertiesSmartClient4s</span> <span class="syntax-operator">=</span> <span class="syntax-type">PropertiesSmartClient4s</span>(
+    httpClientConf <span class="syntax-operator">=</span> <span class="syntax-type">HttpClientConf</span>(timeout <span class="syntax-operator">=</span> <span class="syntax-number">20</span>.seconds),
+    logConf <span class="syntax-operator">=</span> <span class="syntax-type">None</span>,
+    cacheConf <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-type">CacheConf</span>(
+      maxSize <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">3000L</span>),
+      defaultTTL <span class="syntax-operator">=</span> <span class="syntax-type">None</span>,
+      clearScheduler <span class="syntax-operator">=</span> <span class="syntax-type">None</span>,
+      expireAfterWrite <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">10</span>.minutes),
+      expireAfterAccess <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">4</span>.minutes)
+    ))
+  )
+
+  <span class="syntax-keyword">private</span> <span class="syntax-keyword">val</span> endpoint <span class="syntax-operator">=</span> <span class="syntax-type">UriAndOpt</span>(
+    <span class="syntax-type">Uri</span>.unsafeFromString(sys.env.getOrElse(<span class="syntax-string">"SMART_CLIENT_URL"</span>, <span class="syntax-string">"https://example.com/"</span>))
+  )
+
+  <span class="syntax-keyword">def</span> <span class="syntax-function">run</span>: <span class="syntax-type">IO</span>[<span class="syntax-type">Unit</span>] <span class="syntax-operator">=</span>
+    <span class="syntax-keyword">for</span> {
+      client <span class="syntax-operator">&lt;-</span> <span class="syntax-type">HttpClientProvider</span>.httpClientsResource(proxy <span class="syntax-operator">=</span> <span class="syntax-type">None</span>)
+      first  <span class="syntax-operator">&lt;-</span> client.call[<span class="syntax-type">Unit</span>, <span class="syntax-type">String</span>](endpoint, <span class="syntax-type">GET</span>, ttlCache <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">5</span>.minutes))
+      second <span class="syntax-operator">&lt;-</span> client.call[<span class="syntax-type">Unit</span>, <span class="syntax-type">String</span>](endpoint, <span class="syntax-type">GET</span>, ttlCache <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">5</span>.minutes))
+      _      <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"First: </span><span class="syntax-operator">${</span>first._2.code<span class="syntax-operator">}</span><span class="syntax-string">, fromCache=</span><span class="syntax-operator">${</span>first._3<span class="syntax-operator">}</span><span class="syntax-string">"</span>)
+      _      <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"Second: </span><span class="syntax-operator">${</span>second._2.code<span class="syntax-operator">}</span><span class="syntax-string">, fromCache=</span><span class="syntax-operator">${</span>second._3<span class="syntax-operator">}</span><span class="syntax-string">"</span>)
+    } <span class="syntax-keyword">yield</span> ()
+}</code></pre></figure>
+        <p>With an empty cache and an HTTP 200 response, the first call prints <code>fromCache=false</code>. The second call on the same client prints <code>fromCache=true</code> if the entry is still present and has not expired.</p>
+        <p>SmartClient4s stores the response if its status is listed in <code>UriAndOpt.oks</code>. Once the entry expires, the next call goes back to the server.</p>
+      </section>
+      <section aria-labelledby="bypass">
+        <h2 id="bypass">Bypass the cache for one request</h2>
+        <p>Omit <code>ttlCache</code> or pass <code>None</code>. The call makes an HTTP request and leaves existing entries intact, even when <code>defaultTTL</code> is set in <code>CacheConf</code>.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala">client.call[<span class="syntax-type">Unit</span>, <span class="syntax-type">String</span>](endpoint, <span class="syntax-type">GET</span>, ttlCache <span class="syntax-operator">=</span> <span class="syntax-type">None</span>)</code></pre></figure>
+      </section>
+      <section aria-labelledby="manage-cache">
+        <h2 id="manage-cache">Inspect and manage the cache</h2>
+        <p>These snippets use the <code>client</code> and <code>endpoint</code> from the example above. Run them on the same client instance that made the cached requests.</p>
+
+        <h3>Inspect the cache size</h3>
+        <p><code>statistics</code> returns the optional client name and the estimated entry count. Set <code>name</code> when creating the client to label the result. <code>estimatedSize</code> returns the count as <code>Some(size)</code> when the client has a cache, or <code>None</code> when caching is disabled. In that case, <code>statistics</code> reports a count of zero.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">for</span> {
+  stats <span class="syntax-operator">&lt;-</span> client.statistics
+  (name, count) <span class="syntax-operator">=</span> stats
+  size <span class="syntax-operator">&lt;-</span> client.estimatedSize
+  _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"Client: </span><span class="syntax-operator">${</span>name.getOrElse(<span class="syntax-string">"unnamed"</span>)<span class="syntax-operator">}</span><span class="syntax-string">, estimated entries: </span><span class="syntax-operator">$</span>count<span class="syntax-string">"</span>)
+  _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"Optional size: </span><span class="syntax-operator">$</span>size<span class="syntax-string">"</span>)
+} <span class="syntax-keyword">yield</span> ()</code></pre></figure>
+
+        <h3>Invalidate one response</h3>
+        <p><code>invalidate</code> removes the entry for a specific request. Use the same <code>UriAndOpt</code>, HTTP method, encoded body, cookie, and multipart option as the original call. This example removes the GET response, then fetches it again with caching enabled.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">for</span> {
+  _ <span class="syntax-operator">&lt;-</span> client.invalidate(endpoint, <span class="syntax-type">GET</span>)(<span class="syntax-keyword">using</span> <span class="syntax-type">None</span>)
+  response <span class="syntax-operator">&lt;-</span> client.call[<span class="syntax-type">Unit</span>, <span class="syntax-type">String</span>](endpoint, <span class="syntax-type">GET</span>, ttlCache <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">5</span>.minutes))
+  _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"After invalidation: fromCache=</span><span class="syntax-operator">${</span>response._3<span class="syntax-operator">}</span><span class="syntax-string">"</span>)
+} <span class="syntax-keyword">yield</span> ()</code></pre></figure>
+        <p>You can also invalidate by cache key. <code>callWithInfo</code> returns the optional key as its fourth result. This example removes the entry only when a key is available.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">for</span> {
+  result <span class="syntax-operator">&lt;-</span> client.callWithInfo[<span class="syntax-type">Unit</span>, <span class="syntax-type">String</span>](endpoint, <span class="syntax-type">GET</span>, ttlCache <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-number">5</span>.minutes))
+  (_, _, _, cacheKey, _) <span class="syntax-operator">=</span> result
+  _ <span class="syntax-operator">&lt;-</span> cacheKey.fold(<span class="syntax-type">IO</span>.unit)(key <span class="syntax-operator">=&gt;</span> client.invalidate(key)(<span class="syntax-keyword">using</span> <span class="syntax-type">None</span>))
+} <span class="syntax-keyword">yield</span> ()</code></pre></figure>
+
+        <h3>Run cache maintenance</h3>
+        <p><code>cacheCleanUp</code> runs pending Caffeine maintenance, including removal of expired entries. It returns <code>Some(())</code> when a cache is available and <code>None</code> otherwise.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala">client.cacheCleanUp.flatMap(result <span class="syntax-operator">=&gt;</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"Cache cleanup ran: </span><span class="syntax-operator">${</span>result.isDefined<span class="syntax-operator">}</span><span class="syntax-string">"</span>))</code></pre></figure>
+
+        <h3>Clear the cache</h3>
+        <p><code>invalidateCache</code> removes all entries from this client’s cache. It returns <code>Some(())</code> when a cache is available and <code>None</code> otherwise.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala">client.invalidateCache.flatMap(result <span class="syntax-operator">=&gt;</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"Cache cleared: </span><span class="syntax-operator">${</span>result.isDefined<span class="syntax-operator">}</span><span class="syntax-string">"</span>))</code></pre></figure>
+      </section>
+      <p class="related"><a href="proxy-and-cache.html">Use caching with a proxy</a></p>
+    </main>
+  </div>
+</body>
+</html>

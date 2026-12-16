@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Configure a SmartClient4s request URL, authentication, headers and accepted status codes with UriAndOpt.">
+  <title>UriAndOpt | SmartClient4s</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="copy-code.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html">SmartClient<span>4s</span></a>
+      <a class="source" href="https://github.com/gekomad/smart-client4s">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav class="sidebar" aria-label="Guides">
+          <a href="index.html">Overview</a>
+          <a href="without-proxy.html">Without a proxy</a>
+          <a href="with-proxy.html">With a proxy</a>
+          <a href="with-cache.html">With caching</a>
+          <a href="proxy-and-cache.html">Proxy and cache</a>
+          <a href="stream.html">Streaming</a>
+          <a href="uri-and-opt.html" aria-current="page">UriAndOpt</a>
+          <a href="properties-smart-client4s.html">Client configuration</a>
+          <a href="http-scope.html">HTTP Scope</a>
+    </nav>
+    <main id="content">
+      <header class="intro">
+        <h1>UriAndOpt</h1>
+        <p><code>UriAndOpt</code> pairs an http4s URI with request options. Pass it to <code>call</code> to read a response or to <code>resource</code> to stream the response body.</p>
+      </header>
+      <section aria-labelledby="fields">
+        <h2 id="fields">Request options</h2>
+        <p>Use <code>UriAndOpt(uri)</code> for a request with the default status list and no authentication or custom headers.</p>
+        <ul>
+          <li><code>uri: Uri</code> is the destination URI.</li>
+          <li><code>basicToken: Option[BasicToken]</code> sets HTTP Basic authentication. Use <code>BasicToken(user, password)</code> to build the token.</li>
+          <li><code>bearerToken: Option[String]</code> sets HTTP Bearer authentication. Pass the token value without the <code>Bearer</code> prefix. If both tokens are present, the bearer token takes precedence.</li>
+          <li><code>headerFields: Option[List[Header.Raw]]</code> adds custom headers to non-multipart requests.</li>
+          <li><code>oks: List[Status]</code> defaults to the library’s <code>statusOK</code> list. SmartClient4s uses it to decide which responses are eligible to be stored in the cache and which statuses are marked as errors in the log.</li>
+        </ul>
+      </section>
+      <section aria-labelledby="path-and-query">
+        <h2 id="path-and-query">Build the path and query</h2>
+        <p><code>addPath</code> appends to the path. <code>withQueryParams</code> takes a map of parameter names and values. Both methods return a new <code>UriAndOpt</code> and preserve its request options.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.<span class="syntax-type">HttpHeader</span>
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.model.<span class="syntax-type">UriAndOpt</span>
+<span class="syntax-keyword">import</span> org.http4s.<span class="syntax-type">Status</span>
+<span class="syntax-keyword">import</span> org.http4s.implicits.uri
+
+<span class="syntax-keyword">val</span> endpoint <span class="syntax-operator">=</span> <span class="syntax-type">UriAndOpt</span>(
+  uri <span class="syntax-operator">=</span> uri<span class="syntax-string">"https://api.example.com/v1"</span>,
+  headerFields <span class="syntax-operator">=</span> <span class="syntax-type">Some</span>(<span class="syntax-type">List</span>(<span class="syntax-type">HttpHeader</span>.nameValue(<span class="syntax-string">"Accept"</span>, <span class="syntax-string">"application/json"</span>))),
+  oks <span class="syntax-operator">=</span> <span class="syntax-type">List</span>(<span class="syntax-type">Status</span>.<span class="syntax-type">Ok</span>)
+).addPath(<span class="syntax-string">"items"</span>)
+  .withQueryParams(<span class="syntax-type">Map</span>(<span class="syntax-string">"limit"</span> <span class="syntax-operator">-&gt;</span> <span class="syntax-string">"10"</span>))</code></pre></figure>
+        <p>The resulting URI is <code>https://api.example.com/v1/items?limit=10</code>. The request asks for JSON and uses HTTP 200 as its accepted status for caching and logging.</p>
+      </section>
+      <p class="related"><a href="without-proxy.html">Make a request</a><a href="stream.html">Stream a response</a></p>
+    </main>
+  </div>
+</body>
+</html>

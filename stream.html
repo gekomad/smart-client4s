@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Stream an HTTP response with SmartClient4s and filter UTF-8 lines with FS2.">
+  <title>Streaming responses | SmartClient4s</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="copy-code.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html">SmartClient<span>4s</span></a>
+      <a class="source" href="https://github.com/gekomad/smart-client4s">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav class="sidebar" aria-label="Guides">
+          <a href="index.html">Overview</a>
+          <a href="without-proxy.html">Without a proxy</a>
+          <a href="with-proxy.html">With a proxy</a>
+          <a href="with-cache.html">With caching</a>
+          <a href="proxy-and-cache.html">Proxy and cache</a>
+          <a href="stream.html" aria-current="page">Streaming</a>
+          <a href="uri-and-opt.html">UriAndOpt</a>
+          <a href="properties-smart-client4s.html">Client configuration</a>
+          <a href="http-scope.html">HTTP Scope</a>
+    </nav>
+    <main id="content">
+      <header class="intro">
+        <h1>Streaming responses</h1>
+        <p>Use FS2 to process an HTTP response as it arrives. This example reads a cities CSV and prints the cities in California.</p>
+      </header>
+      <section aria-labelledby="example">
+        <h2 id="example">Read and filter lines</h2>
+        <p>The example reads <code>cities.csv</code> from <code>https://people.sc.fsu.edu/~jburkardt/data/csv/cities.csv</code> by default. Set <code>SMART_CLIENT_URL</code> to use a different endpoint. If it requires Basic authentication, set both <code>SMART_CLIENT_USER</code> and <code>SMART_CLIENT_PASSWORD</code>.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">import</span> cats.effect.{<span class="syntax-type">IO</span>, <span class="syntax-type">IOApp</span>}
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.<span class="syntax-type">HttpClientProvider</span>
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.model.{<span class="syntax-type">BasicToken</span>, <span class="syntax-type">HttpClientConf</span>, <span class="syntax-type">PropertiesSmartClient4s</span>, <span class="syntax-type">UriAndOpt</span>}
+<span class="syntax-keyword">import</span> fs2.text
+<span class="syntax-keyword">import</span> org.http4s.<span class="syntax-type">Method</span>.<span class="syntax-type">GET</span>
+<span class="syntax-keyword">import</span> org.http4s.<span class="syntax-type">Uri</span>
+<span class="syntax-keyword">import</span> scala.concurrent.duration.*
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.model.<span class="syntax-type">FEcontext</span>
+
+<span class="syntax-keyword">object</span> <span class="syntax-type">Main</span> <span class="syntax-keyword">extends</span> <span class="syntax-type">IOApp</span>.<span class="syntax-type">Simple</span> {
+  <span class="syntax-keyword">given</span> <span class="syntax-type">PropertiesSmartClient4s</span> <span class="syntax-operator">=</span> <span class="syntax-type">PropertiesSmartClient4s</span>(
+    httpClientConf <span class="syntax-operator">=</span> <span class="syntax-type">HttpClientConf</span>(timeout <span class="syntax-operator">=</span> <span class="syntax-number">20</span>.seconds),
+    logConf <span class="syntax-operator">=</span> <span class="syntax-type">None</span>,
+    cacheConf <span class="syntax-operator">=</span> <span class="syntax-type">None</span>
+  )
+
+  <span class="syntax-keyword">private</span> <span class="syntax-keyword">given</span> <span class="syntax-type">Option</span>[<span class="syntax-type">FEcontext</span>] <span class="syntax-operator">=</span> <span class="syntax-type">None</span>
+  <span class="syntax-keyword">private</span> <span class="syntax-keyword">val</span> basicToken <span class="syntax-operator">=</span> <span class="syntax-keyword">for</span> {
+    user <span class="syntax-operator">&lt;-</span> sys.env.get(<span class="syntax-string">"SMART_CLIENT_USER"</span>)
+    password <span class="syntax-operator">&lt;-</span> sys.env.get(<span class="syntax-string">"SMART_CLIENT_PASSWORD"</span>)
+  } <span class="syntax-keyword">yield</span> <span class="syntax-type">BasicToken</span>(user, password)
+
+  <span class="syntax-keyword">private</span> <span class="syntax-keyword">val</span> endpoint <span class="syntax-operator">=</span> <span class="syntax-type">UriAndOpt</span>(
+    uri <span class="syntax-operator">=</span> <span class="syntax-type">Uri</span>.unsafeFromString(sys.env.getOrElse(<span class="syntax-string">"SMART_CLIENT_URL"</span>, <span class="syntax-string">"https://people.sc.fsu.edu/~jburkardt/data/csv/cities.csv"</span>)),
+    basicToken <span class="syntax-operator">=</span> basicToken
+  )
+
+  <span class="syntax-keyword">def</span> <span class="syntax-function">run</span>: <span class="syntax-type">IO</span>[<span class="syntax-type">Unit</span>] <span class="syntax-operator">=</span>
+    <span class="syntax-keyword">for</span> {
+      client <span class="syntax-operator">&lt;-</span> <span class="syntax-type">HttpClientProvider</span>.httpClientsResource(proxy <span class="syntax-operator">=</span> <span class="syntax-type">None</span>)
+      result <span class="syntax-operator">&lt;-</span> client.resource(endpoint, <span class="syntax-type">GET</span>).use { response <span class="syntax-operator">=&gt;</span>
+        <span class="syntax-keyword">if</span> (response.status.isSuccess)
+          response.body
+            .through(text.utf8.decode)
+            .through(text.lines)
+            .filter(line <span class="syntax-operator">=&gt;</span> line.contains(<span class="syntax-string">"CA"</span>))
+            .compile
+            .toList
+        <span class="syntax-keyword">else</span>
+          <span class="syntax-type">IO</span>.raiseError(<span class="syntax-keyword">new</span> <span class="syntax-type">RuntimeException</span>(<span class="syntax-string">s"HTTP </span><span class="syntax-operator">${</span>response.status.code<span class="syntax-operator">}</span><span class="syntax-string">"</span>))
+      }.timeout(<span class="syntax-number">10</span>.second).timed
+      (elapsed, records) <span class="syntax-operator">=</span> result
+      _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"Elapsed: </span><span class="syntax-operator">$</span>elapsed<span class="syntax-string">"</span>)
+      _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">"--- Cities in California ---"</span>)
+      _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(records.mkString(<span class="syntax-string">"\n"</span>))
+    } <span class="syntax-keyword">yield</span> ()
+}</code></pre></figure>
+        <p><code>resource(...).use</code> keeps the response open while FS2 decodes the bytes as UTF-8, splits them into lines and filters them. <code>compile.toList</code> collects the matching lines in memory. The ten-second timeout covers acquisition and processing of the response and <code>timed</code> measures the elapsed time.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A dashboard for exploring HTTP request logs and cached responses.">
+  <title>HTTP Scope | SmartClient4s</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html">SmartClient<span>4s</span></a>
+      <a class="source" href="https://github.com/gekomad/smart-client4s">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav class="sidebar" aria-label="Guides">
+          <a href="index.html">Overview</a>
+          <a href="without-proxy.html">Without a proxy</a>
+          <a href="with-proxy.html">With a proxy</a>
+          <a href="with-cache.html">With caching</a>
+          <a href="proxy-and-cache.html">Proxy and cache</a>
+          <a href="stream.html">Streaming</a>
+          <a href="uri-and-opt.html">UriAndOpt</a>
+          <a href="properties-smart-client4s.html">Client configuration</a>
+          <a href="http-scope.html" aria-current="page">HTTP Scope</a>
+    </nav>
+    <main id="content">
+      <header class="intro">
+        <h1>HTTP Scope</h1>
+        <p>HTTP Scope is a Web dashboard for exploring HTTP request logs and cached responses.</p>
+        <p><a class="documentation-link" href="https://gekomad.github.io/http-scope/">View HTTP-SCOPE documentation</a></p>
+      </header>
+      <p>The dashboard lets an operator narrow the log by user, time range, or domain. In a typical investigation, they could filter for errors, open the request and response for a matching entry and see whether the response came from the cache. it is enabled by setting the <a href="properties-smart-client4s.html#logging"><code>PropertiesSmartClient4s.logConf</code></a> field.</p>
+      <figure class="screenshot">
+        <a id="screenshot-preview" href="http_scope.png" aria-label="Enlarge the HTTP Scope screenshot">
+          <img src="http_scope.png" alt="HTTP Scope with filters above a request log showing HTTP status, endpoints, cache hits and request and response buttons." width="1916" height="989">
+        </a>
+      </figure>
+      <dialog id="screenshot-dialog" class="screenshot-dialog" aria-label="HTTP Scope screenshot">
+        <form method="dialog">
+          <button type="submit" autofocus>Close</button>
+        </form>
+        <div class="screenshot-dialog-image" role="region" aria-label="Enlarged screenshot" tabindex="0">
+          <img src="http_scope.png" alt="HTTP Scope filters and request log." width="1916" height="989">
+        </div>
+      </dialog>
+    </main>
+  </div>
+  <script>
+    const preview = document.getElementById('screenshot-preview');
+    const dialog = document.getElementById('screenshot-dialog');
+
+    if (typeof dialog.showModal === 'function') {
+      preview.setAttribute('aria-haspopup', 'dialog');
+      preview.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        dialog.showModal();
+      });
+    }
+  </script>
+</body>
+</html>

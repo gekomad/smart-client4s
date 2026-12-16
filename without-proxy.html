@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Send a request and read the response body, HTTP status and cache flag.">
+  <title>Without a proxy or cache | SmartClient4s</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="copy-code.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html">SmartClient<span>4s</span></a>
+      <a class="source" href="https://github.com/gekomad/smart-client4s">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav class="sidebar" aria-label="Guides">
+          <a href="index.html">Overview</a>
+          <a href="without-proxy.html" aria-current="page">Without a proxy</a>
+          <a href="with-proxy.html">With a proxy</a>
+          <a href="with-cache.html">With caching</a>
+          <a href="proxy-and-cache.html">Proxy and cache</a>
+          <a href="stream.html">Streaming</a>
+          <a href="uri-and-opt.html">UriAndOpt</a>
+          <a href="properties-smart-client4s.html">Client configuration</a>
+          <a href="http-scope.html">HTTP Scope</a>
+    </nav>
+    <main id="content">
+      <header class="intro">
+        <h1>Without a proxy or cache</h1>
+        <p>Send a request and read the response body, HTTP status and cache flag.</p>
+      </header>
+      <section aria-labelledby="configuration">
+        <h2 id="configuration">Configuration</h2>
+        <p>Pass <code>proxy = None</code> and set <code>cacheConf = None</code>.</p>
+        <figure class="code"><figcaption>Scala</figcaption><pre tabindex="0"><code class="language-scala"><span class="syntax-keyword">import</span> cats.effect.{<span class="syntax-type">IO</span>, <span class="syntax-type">IOApp</span>}
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.<span class="syntax-type">HttpClientProvider</span>
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.model.*
+<span class="syntax-keyword">import</span> com.github.gekomad.smartClient4s.util.<span class="syntax-type">Retry</span>
+<span class="syntax-keyword">import</span> org.http4s.<span class="syntax-type">Method</span>.<span class="syntax-type">GET</span>
+<span class="syntax-keyword">import</span> org.http4s.<span class="syntax-type">Uri</span>
+<span class="syntax-keyword">import</span> scala.concurrent.duration.*
+
+<span class="syntax-keyword">object</span> <span class="syntax-type">Main</span> <span class="syntax-keyword">extends</span> <span class="syntax-type">IOApp</span>.<span class="syntax-type">Simple</span> {
+  <span class="syntax-keyword">given</span> <span class="syntax-type">Retry</span> <span class="syntax-operator">=</span> <span class="syntax-type">Retry</span>(<span class="syntax-number">1</span>, <span class="syntax-number">1</span>.second)
+  <span class="syntax-keyword">given</span> <span class="syntax-type">PropertiesSmartClient4s</span> <span class="syntax-operator">=</span> <span class="syntax-type">PropertiesSmartClient4s</span>(
+    httpClientConf <span class="syntax-operator">=</span> <span class="syntax-type">HttpClientConf</span>(timeout <span class="syntax-operator">=</span> <span class="syntax-number">20</span>.seconds),
+    logConf <span class="syntax-operator">=</span> <span class="syntax-type">None</span>,
+    cacheConf <span class="syntax-operator">=</span> <span class="syntax-type">None</span>
+  )
+
+  <span class="syntax-keyword">private</span> <span class="syntax-keyword">val</span> endpoint <span class="syntax-operator">=</span> <span class="syntax-type">UriAndOpt</span>(
+    <span class="syntax-type">Uri</span>.unsafeFromString(sys.env.getOrElse(<span class="syntax-string">"SMART_CLIENT_URL"</span>, <span class="syntax-string">"https://example.com/"</span>))
+  )
+
+  <span class="syntax-keyword">def</span> <span class="syntax-function">run</span>: <span class="syntax-type">IO</span>[<span class="syntax-type">Unit</span>] <span class="syntax-operator">=</span>
+    <span class="syntax-keyword">for</span> {
+      client <span class="syntax-operator">&lt;-</span> <span class="syntax-type">HttpClientProvider</span>.httpClientsResource(proxy <span class="syntax-operator">=</span> <span class="syntax-type">None</span>)
+      result <span class="syntax-operator">&lt;-</span> client.call[<span class="syntax-type">Unit</span>, <span class="syntax-type">String</span>](endpoint, <span class="syntax-type">GET</span>)
+      (body, status, fromCache) <span class="syntax-operator">=</span> result
+      _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(<span class="syntax-string">s"HTTP </span><span class="syntax-operator">${</span>status.code<span class="syntax-operator">}</span><span class="syntax-string">, fromCache=</span><span class="syntax-operator">$</span>fromCache<span class="syntax-string">"</span>)
+      _ <span class="syntax-operator">&lt;-</span> <span class="syntax-type">IO</span>.println(body)
+    } <span class="syntax-keyword">yield</span> ()
+}</code></pre></figure>
+        <p>Each call makes an HTTP request and returns <code>fromCache = false</code>. To override the timeout for a call, pass <code>timeout = 10.seconds</code> to <code>call</code> or choose another duration.</p>
+      </section>
+      <p class="related"><a href="with-proxy.html">Add a proxy</a><a href="with-cache.html">Enable caching</a></p>
+    </main>
+  </div>
+</body>
+</html>
