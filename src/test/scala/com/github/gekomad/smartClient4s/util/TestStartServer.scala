@@ -37,7 +37,7 @@ object TestStartServer {
       case req @ POST -> Root / "api" / "get_long_service" as _ =>
         req.req.as[Json].flatMap { _ =>
           Thread.sleep(2000)
-          Ok(TestMyData("Maria", 44).asJson)
+          Ok(TestMyData("Walter White", 44).asJson)
         }
     }
   }

@@ -1,7 +1,6 @@
 package com.github.gekomad.smartClient4s
 
 import cats.effect.*
-import com.github.gekomad.smartClient4s.CacheType.CaffeineType
 import com.github.gekomad.smartClient4s.cache.CacheTrait
 import com.github.gekomad.smartClient4s.model.*
 import org.http4s.*
@@ -9,16 +8,9 @@ import org.http4s.client.Client
 import org.http4s.jdkhttpclient.JdkHttpClient
 import org.typelevel.log4cats.*
 import org.typelevel.log4cats.slf4j.Slf4jFactory
-
 import java.net.http.HttpClient
 import java.net.{InetSocketAddress, ProxySelector}
-
-private final case class CacheBuilderTrait[K, V](
-  cache: CacheTrait[K, V]
-)
-private trait CacheBuilder {
-  def create[K, V](name: Option[String] = None)(implicit propertiesSmartClient4s: PropertiesSmartClient4s): Option[CacheTrait[K, V]]
-}
+import java.util.ServiceLoader
 
 enum CacheType {
   case CaffeineType, RedisType
@@ -38,27 +30,26 @@ object CaffeineBuilder extends CacheBuilder {
       )
     )
 }
-object RedisBuilder extends CacheBuilder {
-  override def create[K, V](name: Option[String] = None)(implicit propertiesSmartClient4s: PropertiesSmartClient4s): Option[CacheTrait[K, V]] =
-    throw new RuntimeException("Not implemented")
-}
 
-private def getCache[K, V](cacheType: CacheType, name: Option[String] = None)(implicit
+private def getCache(cacheType: CacheType, name: Option[String])(implicit
   propertiesSmartClient4s: PropertiesSmartClient4s
-): Option[CacheBuilderTrait[K, V]] = {
-  val cache = cacheType match {
-    case CacheType.CaffeineType => CaffeineBuilder.create[K, V](name)
-    case CacheType.RedisType    => RedisBuilder.create[K, V](name)
+): Option[CacheTrait[String, (String, Status)]] =
+  cacheType match {
+    case CacheType.CaffeineType => CaffeineBuilder.create[String, (String, Status)]()
+    case CacheType.RedisType =>
+      val builder = ServiceLoader
+        .load(classOf[RedisCacheBuilder])
+        .findFirst()
+        .orElseThrow(() => new IllegalStateException("RedisType requires the smart-client4s-redis dependency"))
+      builder.createHttpCache(name)
   }
-  cache.map(CacheBuilderTrait[K, V])
-}
 
 object HttpClientProvider {
   private given LoggerFactory[IO]                   = Slf4jFactory.create[IO]
   private val logger: SelfAwareStructuredLogger[IO] = LoggerFactory[IO].getLogger
   type HashKey = Option[String]
 
-  def httpClientsResource(proxy: Option[ProxyUriPort], name: Option[String] = None, cacheType: CacheType = CaffeineType)(implicit
+  def httpClientsResource(proxy: Option[ProxyUriPort], name: Option[String] = None, cacheType: CacheType)(implicit
     propertiesSmartClient4s: PropertiesSmartClient4s
   ): IO[Http4sClient] = {
     val c = httpClients(None).flatMap { httpClientLog =>
@@ -73,7 +64,7 @@ object HttpClientProvider {
           name,
           httpClient,
           Some(logClient),
-          cache = getCache[String, (String, Status)](cacheType).map(_.cache)
+          cache = getCache(cacheType, name)
         )
       }
     }

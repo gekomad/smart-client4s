@@ -5,6 +5,7 @@ import com.comcast.ip4s.Port
 import com.github.gekomad.smartClient4s.cache.caffeine.CaffeineScheduler
 import org.http4s.{Header, Status, Uri}
 
+import java.net.URI
 import java.time.{LocalDateTime, LocalTime}
 import java.util.UUID
 
@@ -33,7 +34,8 @@ case class CacheConf(
   defaultTTL: Option[FiniteDuration],
   clearScheduler: Option[CaffeineScheduler | LocalTime],
   expireAfterWrite: Option[FiniteDuration],
-  expireAfterAccess: Option[FiniteDuration]
+  expireAfterAccess: Option[FiniteDuration],
+  redisUri: Option[URI]
 )
 case class BasicToken(value: String)
 object BasicToken {

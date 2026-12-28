@@ -11,8 +11,16 @@ object TestUtil {
   val PropertiesSmartClient4sIT = PropertiesSmartClient4s(
     httpClientConf = HttpClientConf(timeout = 20.seconds),
     logConf = None,
-    cacheConf =
-      Some(CacheConf(defaultTTL = Some(2.hour), maxSize = Some(3000), clearScheduler = None, expireAfterWrite = None, expireAfterAccess = None))
+    cacheConf = Some(
+      CacheConf(
+        defaultTTL = Some(2.hour),
+        maxSize = Some(3000),
+        clearScheduler = None,
+        expireAfterWrite = None,
+        expireAfterAccess = None,
+        redisUri = None
+      )
+    )
   )
 
 }

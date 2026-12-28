@@ -1,4 +1,4 @@
-ThisBuild / organization         := "com.github.gekomad.smart-client4s"
+ThisBuild / organization         := "com.github.gekomad"
 ThisBuild / organizationName     := "com.github.gekomad"
 ThisBuild / organizationHomepage := Some(url("https://github.com/gekomad"))
 
@@ -24,7 +24,7 @@ ThisBuild / homepage             := Some(url("https://github.com/gekomad/smart-c
 ThisBuild / pomIncludeRepository := { _ => false }
 ThisBuild / publishMavenStyle    := true
 
-credentials ++= {
+ThisBuild / credentials ++= {
   val centralCredentials = Path.userHome / ".sbt" / "sonatype_central_credentials"
   if (centralCredentials.isFile) Seq(Credentials(centralCredentials))
   else Nil
