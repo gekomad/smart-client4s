@@ -1,6 +1,7 @@
 package com.github.gekomad.smartClient4s
 
 import cats.effect.IO
+import com.github.gekomad.smartClient4s.CacheType.CaffeineType
 import com.github.gekomad.smartClient4s.HttpHeader.textPlainCT
 import com.github.gekomad.smartClient4s.model.{BasicToken, FEcontext, PropertiesSmartClient4s, UriAndOpt}
 import com.github.gekomad.smartClient4s.util.TestUtil.{PropertiesSmartClient4sIT, TestMyData}
@@ -14,6 +15,7 @@ import org.http4s.headers.`Content-Type`
 import org.http4s.implicits.uri
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+
 import scala.concurrent.duration.*
 
 class CustomTest extends CatsEffectSuite {
@@ -42,7 +44,7 @@ class CustomTest extends CatsEffectSuite {
     }
 
     for {
-      client <- HttpClientProvider.httpClientsResource(proxy = None)
+      client <- HttpClientProvider.httpClientsResource(proxy = None, None, CaffeineType)
       (body, status, _) <- client.call[Unit, TestMyData](
         UriAndOpt(uri"http://127.0.0.1:9111/api/my_class", basicToken = Some(BasicToken.apply("admin", "pass123"))),
         GET,

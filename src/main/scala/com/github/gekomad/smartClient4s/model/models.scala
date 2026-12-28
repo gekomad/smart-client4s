@@ -4,7 +4,6 @@ import scala.concurrent.duration.{DurationInt, FiniteDuration}
 import com.comcast.ip4s.Port
 import com.github.gekomad.smartClient4s.cache.caffeine.CaffeineScheduler
 import org.http4s.{Header, Status, Uri}
-
 import java.time.{LocalDateTime, LocalTime}
 import java.util.UUID
 
@@ -29,12 +28,30 @@ case class ProxyUriPort(uri: Uri, port: Port, user: Option[String], pass: Option
 case class LogConf(kafkaLogUri: UriAndOpt, domain: String, sendToLogTimeout: FiniteDuration = 15.seconds, maxPayloadSize: Int = 200 * 1024)
 case class HttpClientConf(timeout: FiniteDuration, handShakeTimeout: FiniteDuration = 5.seconds)
 case class CacheConf(
+  caffeineConf: Option[CaffeineConf],
+  redisConf: Option[RedisConf],
+  memcachedConf: Option[MemcachedConf] = None
+)
+case class CaffeineConf(
   maxSize: Option[Long],
   defaultTTL: Option[FiniteDuration],
   clearScheduler: Option[CaffeineScheduler | LocalTime],
   expireAfterWrite: Option[FiniteDuration],
   expireAfterAccess: Option[FiniteDuration]
 )
+case class RedisConf(
+  defaultTTL: Option[FiniteDuration],
+  expireAfterWrite: Option[FiniteDuration],
+  redisUri: Uri
+)
+case class MemcachedConf(
+  maxSize: Option[Long],
+  defaultTTL: Option[FiniteDuration],
+  clearScheduler: Option[CaffeineScheduler | LocalTime] = None,
+  expireAfterWrite: Option[FiniteDuration],
+  memcachedUri: Uri
+)
+
 case class BasicToken(value: String)
 object BasicToken {
   private def generateBasicToken(user: String, pass: String): String =
