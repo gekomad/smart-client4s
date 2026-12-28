@@ -1,6 +1,7 @@
 package com.github.gekomad.smartClient4s
 
 import cats.effect.IO
+import com.github.gekomad.smartClient4s.CacheType.CaffeineType
 import com.github.gekomad.smartClient4s.model.{BasicToken, FEcontext, PropertiesSmartClient4s, UriAndOpt}
 import com.github.gekomad.smartClient4s.util.TestStartServer
 import com.github.gekomad.smartClient4s.util.TestUtil.PropertiesSmartClient4sIT
@@ -26,7 +27,7 @@ class StreamTest extends CatsEffectSuite {
     val timeout   = 1.seconds
     val separator = ","
     for {
-      client <- HttpClientProvider.httpClientsResource(proxy = None)
+      client <- HttpClientProvider.httpClientsResource(proxy = None, None, CaffeineType)
       (time, (status, value)) <- client
         .resource(
           UriAndOpt(uri"http://127.0.0.1:9111/api/csv", basicToken = Some(BasicToken.apply("admin", "pass123"))),

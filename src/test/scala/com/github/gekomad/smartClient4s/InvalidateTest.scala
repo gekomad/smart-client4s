@@ -1,8 +1,9 @@
 package com.github.gekomad.smartClient4s
 
 import cats.effect.IO
+import com.github.gekomad.smartClient4s.CacheType.CaffeineType
 import com.github.gekomad.smartClient4s.model.PropertiesSmartClient4s
-import com.github.gekomad.smartClient4s.util.TestUtil.{TestMyData, PropertiesSmartClient4sIT}
+import com.github.gekomad.smartClient4s.util.TestUtil.{PropertiesSmartClient4sIT, TestMyData}
 import com.github.gekomad.smartClient4s.util.{Retry, TestHelper, TestStartServer}
 import io.circe.Json
 import io.circe.generic.auto.*
@@ -21,7 +22,7 @@ class InvalidateTest extends CatsEffectSuite {
   private given Retry                   = Retry(1, 1.second)
 
   test("Invalidate cache") {
-    HttpClientProvider.httpClientsResource(proxy = None).flatMap { client =>
+    HttpClientProvider.httpClientsResource(proxy = None, None, CaffeineType).flatMap { client =>
       for {
         // 1. First call: Not in cache
         (payload, status, fromCache, sha1, tempoNoCache) <- client

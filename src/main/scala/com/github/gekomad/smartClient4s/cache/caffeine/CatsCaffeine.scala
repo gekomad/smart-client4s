@@ -54,7 +54,7 @@ private class CatsCaffeine[@specialized(Int, Long) K, @specialized(Int, Long) V]
     if (map.isEmpty) IO.unit
     else
       logger.debug(s"$name upSert batch size=${map.size}") *> IO {
-        val effectiveTTL = ttl.orElse(env.cacheConf.flatMap(_.defaultTTL))
+        val effectiveTTL = ttl.orElse(env.cacheConf.flatMap(_.caffeineConf).flatMap(_.defaultTTL))
         val entries = map.map { (key, value) =>
           key -> ElementWithTTL(value, effectiveTTL)
         }
@@ -75,12 +75,12 @@ object CatsCaffeine {
   import scala.util.chaining.*
   def apply[K, V](using env: PropertiesSmartClient4s)(
     cacheName: Option[String] = None,
-    defaultTTL: Option[FiniteDuration] = env.cacheConf.flatMap(_.defaultTTL),
-    maximumSize: Option[Long] = env.cacheConf.flatMap(_.maxSize),
-    clearScheduler: Option[CaffeineScheduler | LocalTime] = env.cacheConf.flatMap(_.clearScheduler),
-    expireAfterWrite: Option[FiniteDuration] = env.cacheConf.flatMap(_.expireAfterWrite),
-    expireAfterAccess: Option[FiniteDuration] = env.cacheConf.flatMap(_.expireAfterAccess)
-  ): Option[CacheTrait[K, V]] = {
+    defaultTTL: Option[FiniteDuration] = env.cacheConf.flatMap(_.caffeineConf).flatMap(_.defaultTTL),
+    maximumSize: Option[Long] = env.cacheConf.flatMap(_.caffeineConf).flatMap(_.maxSize),
+    clearScheduler: Option[CaffeineScheduler | LocalTime] = env.cacheConf.flatMap(_.caffeineConf).flatMap(_.clearScheduler),
+    expireAfterWrite: Option[FiniteDuration] = env.cacheConf.flatMap(_.caffeineConf).flatMap(_.expireAfterWrite),
+    expireAfterAccess: Option[FiniteDuration] = env.cacheConf.flatMap(_.caffeineConf).flatMap(_.expireAfterAccess)
+  ): Option[CacheTrait[K, V]] = env.cacheConf.flatMap(_.caffeineConf).map { _ =>
 
     val writeLimitNanos = expireAfterWrite.fold(Long.MaxValue) { duration =>
       require(duration.length >= 0L, "expireAfterWrite must be non-negative")
@@ -135,8 +135,7 @@ object CatsCaffeine {
     }
 
     val ref: Cache[K, ElementWithTTL[V]] = ref2.build()
-    if (env.cacheConf.isEmpty) None
-    else Some(new CatsCaffeine[K, V](name = cacheName, defaultTTL = defaultTTL, cache = ref))
+    new CatsCaffeine[K, V](name = cacheName, defaultTTL = defaultTTL, cache = ref)
   }
 
   private def clearSchedulerAt(time: LocalTime): Scheduler = {
